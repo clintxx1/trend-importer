@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(sqlite3 Exxon_Trending.sqlite \".tables\")",
+      "Bash(sqlite3 Exxon_Trending.sqlite \".schema\")",
+      "Bash(sqlite3 -header -column Exxon_Trending.sqlite \"SELECT * FROM _RecorderItems;\")",
+      "Bash(sqlite3 -header -column Exxon_Trending.sqlite \"SELECT * FROM _RecorderActivityLog;\")",
+      "Bash(sqlite3 Exxon_Trending.sqlite \"SELECT recorder_item_id, COUNT\\(*\\) FROM _RecorderData GROUP BY recorder_item_id;\")",
+      "Bash(sqlite3 -header -column Exxon_Trending.sqlite \"SELECT timestamp, value, source_timestamp FROM _RecorderData WHERE recorder_item_id=109 ORDER BY timestamp LIMIT 5;\")",
+      "Bash(sqlite3 Exxon_Trending.sqlite \"SELECT MIN\\(timestamp\\), MAX\\(timestamp\\) FROM _RecorderData WHERE recorder_item_id=109;\")",
+      "Bash(sqlite3 -header -column Exxon_Trending.sqlite \"SELECT i.property, d.value FROM _RecorderItems i JOIN _RecorderData d ON i.recorder_item_id=d.recorder_item_id WHERE i.item_alias='RTU38.Tank_Percent_Full' AND i.property!='value' GROUP BY i.property;\")",
+      "Bash(sqlite3 -header -column Exxon_Trending.sqlite \"SELECT timestamp, value FROM _RecorderData WHERE recorder_item_id=1 ORDER BY timestamp LIMIT 3;\")"
+    ]
+  }
+}

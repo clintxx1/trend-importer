@@ -1,0 +1,43 @@
+:root {
+  /* WebIQ-style light palette */
+  --bg: #ffffff;
+  --panel: #f7f8fa;
+  --panel-border: #e3e6ea;
+  --grid: #e7eaee;
+  --text: #2b2f36;
+  --text-muted: #6b7280;
+  --accent: #00a6d6; /* WebIQ cyan */
+  --danger: #d64545;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The embed route fills its iframe completely with no chrome. */
+body:has(.embed-root) {
+  overflow: hidden;
+}
