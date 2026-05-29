@@ -4,9 +4,13 @@ A small Next.js app that turns an uploaded data file into a **WebIQ-style trend
 widget** — a scrolling, multi-axis time-series chart — meant to be embedded as an
 `<iframe>` inside a WebIQ HMI (or anywhere).
 
-Everything runs **client-side**: files are parsed in the browser, the dataset
-lives in IndexedDB for the session, and there is **no backend or database**.
-Deploys for free on Vercel.
+Files are parsed in the browser, then stored to **Supabase** (Postgres + Storage)
+under your account and shared via an unguessable token, so the embed works on any
+machine. Sign-in is **email + password** (no auth emails). Every trend
+**auto-deletes after 3 days** (or on demand). Deploys on Vercel.
+
+> **Setup:** see [SETUP.md](./SETUP.md) for the one-time Supabase configuration
+> (project, migration, buckets, auth, env vars).
 
 ## What it does
 
@@ -26,17 +30,21 @@ Deploys for free on Vercel.
 
 ## Pages
 
-| Route      | Purpose                                                                 |
-| ---------- | ----------------------------------------------------------------------- |
-| `/upload`  | Drag-and-drop a file, preview it with replay controls, copy embed link. |
-| `/embed`   | Graph-only view for iframes. Reads `?id=<datasetId>` from the URL.      |
+| Route        | Auth | Purpose                                                          |
+| ------------ | ---- | ---------------------------------------------------------------- |
+| `/`          | —    | Landing page.                                                    |
+| `/login`     | —    | Email + password sign-in / sign-up.                              |
+| `/dashboard` | ✓    | Your trends: open, copy embed link, delete, expiry countdown.    |
+| `/upload`    | ✓    | Upload a file, preview, pick series + embed options, copy link.  |
+| `/embed`     | —    | Graph-only iframe view. Reads `?t=<shareToken>`.                 |
 
-`/upload` writes the normalized dataset to IndexedDB and links to
-`/embed?id=…`. Both pages must run in the **same browser** (the data never
-leaves it). The data is wiped when a new browser session starts.
+`/upload` parses client-side, uploads the raw file + parsed dataset to Supabase
+Storage, records a `trends` row, and gives you `/embed?t=<token>`. The embed is
+public (token-gated) so it renders inside any browser / the WebIQ HMI — no login
+to view.
 
 Embed URL params:
-- `?id=<datasetId>` — which dataset to show (falls back to the most recent).
+- `?t=<shareToken>` — which trend to show (required).
 - `?series=Tag1,Tag2` — show only these tags (matched by tag name; URL-encoded,
   comma-separated). Omit to show all. Use different `series=` lists across
   several iframes to build a multi-panel screen from one upload. On `/upload`,
@@ -44,15 +52,18 @@ Embed URL params:
 - `?legend=0` — hide the legend rail (for narrow iframes).
 - `?interactive=0` — lock the view (no legend toggle, no wheel-zoom); just the
   auto-scrolling graph.
+- `?controls=1` — show the play/pause + speed + seek bar inside the iframe
+  (off by default). The upload page has a checkbox that adds this for you.
 
 ## Develop
 
 ```bash
 npm install      # also copies sql.js wasm into public/ (postinstall)
+cp .env.example .env.local   # fill in Supabase keys (see SETUP.md)
 npm run dev      # http://localhost:3000
 ```
 
-Verify the parsing pipeline against a sample (expects a sample at
+Verify the client-side parsing pipeline against a sample (expects a sample at
 `samples/Exxon_Trending.sqlite`):
 
 ```bash
@@ -61,14 +72,17 @@ npx tsx scripts/verify-parse.mts
 
 ## Deploy (Vercel)
 
-Push to a Git repo and import into Vercel — no env vars required. To restrict
-which sites may embed `/embed`, set `EMBED_FRAME_ANCESTORS` to your HMI
-origin(s), e.g. `https://hmi.example.com` (defaults to `*`).
+Push to a Git repo and import into Vercel. Set the env vars from `.env.example`
+(the two `SUPABASE_SERVICE_ROLE_KEY` / `CRON_SECRET` secrets as
+Production/Preview only). The daily TTL cleanup runs via Vercel Cron
+(`vercel.json`). Optionally set `EMBED_FRAME_ANCESTORS` to your HMI origin(s) to
+restrict who can frame `/embed` (defaults to `*`).
 
 ## Stack
 
-Next.js (App Router) · ECharts (multi-axis + dataZoom replay) · sql.js (SQLite
-in a Web Worker) · PapaParse (CSV) · idb (IndexedDB).
+Next.js 16 (App Router) · Supabase (Auth · Postgres · Storage) · ECharts
+(multi-axis + dataZoom replay) · sql.js (SQLite in a Web Worker) · PapaParse
+(CSV). Auth/session via `@supabase/ssr` + `src/proxy.ts`.
 
 ## Notes / limitations
 
